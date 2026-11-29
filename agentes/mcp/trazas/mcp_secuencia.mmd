@@ -1,0 +1,18 @@
+sequenceDiagram
+    autonumber
+    participant H as Agente (host MCP)
+    participant S as Servidor MCP sancamilo
+    H->>S: server/discover
+    S-->>H: resultado (complete)
+    H->>S: tools/list
+    S-->>H: 4 herramientas (~857 tokens)
+    H->>S: resources/read sancamilo://pedidos/estados
+    S-->>H: resultado (complete)
+    H->>S: tools/call buscar_producto
+    S-->>H: resultado (complete)
+    H->>S: tools/call pedidos_por_puesto
+    S--xH: error (isError=true)
+    H->>S: tools/call pedidos_por_puesto
+    S-->>H: resultado (complete)
+    H->>S: tools/call registrar_pedido_borrador
+    S-->>H: resultado (complete)
