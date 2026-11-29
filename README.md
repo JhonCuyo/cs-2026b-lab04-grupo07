@@ -464,3 +464,87 @@ Los pasos incluyen acciones rechazadas o bloqueadas. El contexto es el máximo o
 ```
 
 Resultado esperado: **37 pruebas del proyecto**, **14 pruebas del agente** y **2 contratos de arquitectura**, todos en verde.
+
+---
+
+## Servidor MCP (Lab 11) — San Camilo en Línea
+
+San Camilo publica herramientas, recursos y prompts mediante Model Context Protocol (`2026-07-28`, SDK Python `mcp>=2`, transporte local `stdio`). El agente ReAct del Lab 10 consume el catálogo mediante `HerramientasMCP`; E5 documenta el uso del mismo servidor con VS Code.
+
+### 1. Catálogo expuesto
+
+| Primitiva | Nombre o URI | Permiso | Función |
+| :--- | :--- | :--- | :--- |
+| Herramienta | `buscar_producto` | Lectura | Devuelve hasta 20 productos activos con stock, filtrados por nombre o puesto. |
+| Herramienta | `pedidos_por_puesto` | Lectura | Devuelve pedidos, total exacto con `Decimal` y comisión fija, en una salida estructurada. |
+| Herramienta | `ejecutar_pruebas` | Lectura | Ejecuta la suite de `tests/` y devuelve la línea de resumen. |
+| Herramienta | `registrar_pedido_borrador` | Solo creación | Registra un `PEDIDO-NN.json` ficticio en `agentes/mcp/borradores/`; el cliente puede exigir confirmación. |
+| Recurso | `sancamilo://catalogo/puestos` | Lectura | Devuelve puestos y rubros en JSON. |
+| Recurso | `sancamilo://pedidos/estados` | Lectura | Devuelve los estados del pedido y las reglas de negocio. |
+| Recurso plantilla | `sancamilo://adr/{numero}` | Lectura | Lee un ADR del proyecto; exige un número de tres dígitos. |
+| Prompt | `oferta_del_dia` | Plantilla | Prepara un aviso de oferta por puesto. |
+| Prompt | `normalizar_catalogo_producto` | Plantilla | Reutiliza la [plantilla v3](prompts/sancamilo_normalizar/v3.txt) del Lab 09. |
+
+### 2. Conexión a VS Code
+
+Instala el SDK en el entorno virtual: `.venv/bin/python -m pip install "mcp>=2"` en Linux/macOS, o `.venv\Scripts\python.exe -m pip install "mcp>=2"` en Windows. La configuración [`.vscode/mcp.json`](.vscode/mcp.json) registra `sancamilo` por `stdio` con rutas de Windows. En Linux/macOS usa `"command": "${workspaceFolder}/.venv/bin/python"` y `"args": ["${workspaceFolder}/agentes/mcp/servidor_mcp/sancamilo_mcp.py"]`. Abre el repositorio como espacio de trabajo y consulta el [registro de E5](agentes/mcp/uso-en-host.md) para ver cinco ejemplos desde Copilot.
+
+### 3. Secuencia JSON-RPC observada
+
+El diagrama corresponde a la captura de E6, que usó `--sin-confirmacion` en una copia temporal. En el agente la confirmación de escritura está activa por defecto.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant H as Agente (host MCP)
+    participant S as Servidor MCP sancamilo
+    H->>S: server/discover
+    S-->>H: resultado (complete)
+    H->>S: tools/list
+    S-->>H: 4 herramientas (~857 tokens)
+    H->>S: resources/read sancamilo://pedidos/estados
+    S-->>H: resultado (complete)
+    H->>S: tools/call buscar_producto
+    S-->>H: resultado (complete)
+    H->>S: tools/call pedidos_por_puesto
+    S--xH: error (isError=true)
+    H->>S: tools/call pedidos_por_puesto
+    S-->>H: resultado (complete)
+    H->>S: tools/call registrar_pedido_borrador
+    S-->>H: resultado (complete)
+```
+
+### 4. Artefactos del Laboratorio 11
+
+- [Diseño del catálogo](agentes/mcp/diseno/catalogo-mcp.md) y [servidor](agentes/mcp/servidor_mcp/sancamilo_mcp.py).
+- [Pruebas de contrato, integración y auditoría](agentes/mcp/pruebas/) y [evidencias de MCP Inspector](agentes/mcp/pruebas/inspector.md).
+- [Adaptador ReAct](agentes/mcp/agente/herramientas_mcp.py) y [uso en host](agentes/mcp/uso-en-host.md).
+- [Análisis de protocolo](agentes/mcp/protocolo.md), [diagrama generado](agentes/mcp/trazas/mcp_secuencia.mmd), [auditoría](agentes/mcp/seguridad.md) y [bitácora de IA](agentes/mcp/bitacora-ia.md).
+- [ADR-011: Exponer San Camilo mediante MCP](docs/architecture/adr/011-servidor-mcp.md).
+
+### 5. Cuestionario del Laboratorio 11
+
+1. **¿Qué problema resuelve MCP?**
+
+   Evita un adaptador por cada combinación de host y fuente. Pasamos de $N \times M$ integraciones específicas a $N+M$ integraciones con una interfaz común. En San Camilo, VS Code y ReAct reutilizan el servidor que agrupa catálogo, pedidos, pruebas y ADR.
+2. **¿Qué diferencia hay entre host, cliente y servidor?**
+
+   El host gestiona el modelo, contexto y permisos; el cliente mantiene el canal JSON-RPC con un servidor; el servidor publica las capacidades. Un host conectado a tres servidores usa tres clientes lógicos, uno por servidor.
+3. **¿Por qué un resumen de pedidos es herramienta y un ADR es recurso?**
+
+   `pedidos_por_puesto` ejecuta lógica con argumentos que puede proponer el modelo bajo la política del host. Un ADR es contenido estable identificado por URI, y el host controla cuándo leerlo e incluirlo como contexto.
+4. **¿Qué cambió con `2026-07-28`?**
+
+   La captura usa `server/discover` y metadatos de protocolo en cada solicitud, sin el saludo `initialize` del ciclo anterior. Un protocolo sin afinidad de sesión permite distribuir peticiones entre instancias si el estado propio de la aplicación se comparte por separado. El laboratorio usa `stdio` local y no midió despliegues remotos.
+5. **¿Qué diferencia hay entre `isError: true` y un error JSON-RPC?**
+
+   `isError: true` forma parte de un resultado de herramienta e informa que la operación falló. En la trayectoria, rechazar `ENVIADO` con los estados admitidos permitió repetir con `PAGADO`. Un error JSON-RPC usa el campo `error` en lugar del resultado, por ejemplo si no se reconoce el método.
+6. **¿Por qué las anotaciones son pistas y cómo se usan?**
+
+   Son declaraciones del servidor, no restricciones impuestas por MCP. El adaptador del servidor propio usa `read_only_hint` para identificar escrituras y solicita aprobación a través de `Politica.requieren_aprobacion` por defecto.
+7. **¿Qué costo de catálogo midió E6?**
+
+   El catálogo pasó de 954 a 857 tokens aproximados (−10,2 %) al acortar las cuatro descripciones. La estimación usa caracteres divididos por cuatro. La reproducción grabada conservó sus llamadas, resultados y esquemas.
+8. **¿Qué es el envenenamiento de herramientas y qué controles usarías?**
+
+   Es insertar instrucciones ajenas a la función en los metadatos de una herramienta para influir en el agente. Antes de instalar un tercero, revisaría procedencia, versión y catálogo; limitaría permisos y acceso a datos; y exigiría aprobación humana con los argumentos visibles para operaciones de escritura.
