@@ -1,0 +1,11 @@
+# Bitácora de interacciones con IA — Laboratorio 11 (Grupo 07)
+
+Registro reconstruido a partir de los entregables y de las verificaciones de E6 y E7. Las primeras cuatro entradas describen decisiones comprobables en Git; no se conserva el diálogo original.
+
+| N.º | Fecha | Contexto | Consulta o decisión de diseño | Propuesta revisada | Verificación y ajuste |
+| :-: | :--- | :--- | :--- | :--- | :--- |
+| 1 | 2026-11-23 | **E1 — Catálogo** | ¿Cómo publicar decisiones de arquitectura? | Exponer un recurso plantilla, `sancamilo://adr/{numero}`, para contexto estable. | El [diseño](diseno/catalogo-mcp.md) separa los ADR de las consultas parametrizadas que el modelo ejecuta como herramientas. |
+| 2 | 2026-11-23 | **E2 — Servidor** | ¿Cómo calcular el resumen de pedidos sin duplicar reglas? | Reutilizar comisiones y totales del dominio y publicar una salida estructurada. | El [servidor](servidor_mcp/sancamilo_mcp.py) importa la lógica de dominio; el contrato comprueba `"20.60"` y comisión `2.5` para A-01. |
+| 3 | 2026-11-25 | **E3 — Pruebas** | ¿Qué entradas negativas deben cubrirse? | Probar puestos, estados, cantidades y URIs inválidos, además de los casos válidos. | [Las pruebas](pruebas/test_servidor_mcp.py) verifican el recurso ADR válido y rechazan una ruta fuera de formato; también distinguen productos visibles de agotados e inactivos. |
+| 4 | 2026-11-25 | **E4 — Adaptador** | ¿Cómo conectar el agente sin cambiar su núcleo? | Adaptar el catálogo y las llamadas del cliente MCP a la interfaz existente; registrar el tráfico `stdio`. | [El adaptador](agente/herramientas_mcp.py) conserva `catalogo()`; la prueba `stdio` comprueba apertura, llamada y cierre. La [traza](trazas/mcp_trafico.jsonl) muestra el rechazo de `ENVIADO` y la segunda consulta con `PAGADO`. |
+| 5 | 2026-11-29 | **E7 — Auditoría** | ¿Cómo detectar escritura sin anotación explícita y texto libre sin límite? | Revisar la presencia de `destructive_hint` y evaluar límites por parámetro en vez de por descripción global. | [Cuatro pruebas](pruebas/test_auditor_mcp.py) confirman las reglas, incluido el caso donde un campo vecino sí está limitado. El catálogo ficticio se dejó como datos estáticos y el propio quedó sin hallazgos. |
