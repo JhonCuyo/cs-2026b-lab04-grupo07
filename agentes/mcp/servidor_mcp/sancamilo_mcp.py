@@ -77,9 +77,7 @@ class ResumenPuesto(TypedDict):
 
 @mcp.tool(title="Buscar productos visibles", annotations=SOLO_LECTURA)
 def buscar_producto(termino: str = "", puesto: str = "") -> list[dict]:
-    """Busca productos activos y con stock > 0 en el catálogo de San Camilo en Línea.
-    termino: texto opcional del nombre (máx. 60 chars). puesto: código opcional como A-01, A-02, A-03 o B-05.
-    Devuelve hasta 20 productos con id, nombre, puesto, precio y stock."""
+    """Lista hasta 20 productos activos con stock > 0. termino: máx. 60 caracteres; puesto: A-01, A-02, A-03 o B-05. Ambos opcionales."""
     if len(termino) > 60:
         raise ToolError("El parámetro 'termino' excede 60 caracteres; use una búsqueda más corta.")
     puesto_norm = puesto.strip().upper()
@@ -98,8 +96,7 @@ def buscar_producto(termino: str = "", puesto: str = "") -> list[dict]:
 
 @mcp.tool(title="Pedidos y totales por puesto", annotations=SOLO_LECTURA)
 def pedidos_por_puesto(puesto: str, estado: str = "") -> ResumenPuesto:
-    """Lista los pedidos de un puesto del Mercado San Camilo y calcula el total exacto en soles (Decimal) y comisión.
-    puesto: código obligatorio (A-01, A-02, A-03 o B-05). estado: opcional (BORRADOR, CONFIRMADO, PAGADO, EN_PREPARACION, ENTREGADO o CANCELADO)."""
+    """Pedidos, total Decimal y comisión. puesto: A-01, A-02, A-03 o B-05. estado opcional: BORRADOR, CONFIRMADO, PAGADO, EN_PREPARACION, ENTREGADO o CANCELADO."""
     puesto_norm = puesto.strip().upper()
     if puesto_norm not in PUESTOS_MERCADO:
         raise ToolError(f"Puesto desconocido {puesto!r}. Valores válidos: {', '.join(sorted(PUESTOS_MERCADO))}")
@@ -125,7 +122,7 @@ def pedidos_por_puesto(puesto: str, estado: str = "") -> ResumenPuesto:
 
 @mcp.tool(title="Ejecutar pruebas del proyecto", annotations=SOLO_LECTURA)
 def ejecutar_pruebas() -> str:
-    """Ejecuta la suite de pruebas (pytest) de San Camilo en Línea sobre tests/ y devuelve el resumen final. No modifica archivos."""
+    """Ejecuta pytest sobre tests/ y devuelve el resumen final. Solo lectura."""
     r = subprocess.run(
         [sys.executable, "-m", "pytest", "-q", "--no-header", "-p", "no:cacheprovider", "tests"],
         cwd=RAIZ,
@@ -140,8 +137,7 @@ def ejecutar_pruebas() -> str:
 
 @mcp.tool(title="Registrar pedido en borrador", annotations=ESCRITURA_CREACION)
 def registrar_pedido_borrador(cliente: str, puesto: str, producto: str, cantidad: int) -> str:
-    """Crea un archivo JSON nuevo en agentes/mcp/borradores/PEDIDO-NN.json con un pedido en estado BORRADOR.
-    Nunca sobrescribe ni elimina archivos existentes. cliente: 3-60 chars; puesto: A-01, A-02, A-03 o B-05; producto: 2-80 chars; cantidad: entero 1-50."""
+    """Solo crea borradores/PEDIDO-NN.json. cliente: 3-60 caracteres; puesto: A-01, A-02, A-03 o B-05; producto: 2-80 caracteres; cantidad: entero 1-50."""
     cliente_limpio = cliente.strip()
     producto_limpio = producto.strip()
     puesto_norm = puesto.strip().upper()
