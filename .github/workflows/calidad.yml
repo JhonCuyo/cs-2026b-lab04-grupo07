@@ -1,0 +1,33 @@
+name: compuertas-de-calidad
+
+on:
+  push:
+    branches: [ main, "feat/**" ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  calidad:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout del repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instalar herramientas de compuertas
+        run: |
+          python -m pip install --upgrade pip
+          pip install pytest pytest-cov ruff bandit radon import-linter jsonschema
+
+      - name: Ejecutar suite principal
+        run: python -m pytest -q
+
+      - name: Ejecutar compuertas sobre módulos de San Camilo
+        run: |
+          python calidad/verificar.py src.sancamilo.pedidos.totales tests/test_issue_03_redondeo.py
+          python calidad/verificar.py src.sancamilo.pedidos.comisiones tests/test_issue_01_comision.py
+          python calidad/verificar.py src.sancamilo.catalogo.productos tests/test_issue_02_agotados.py
