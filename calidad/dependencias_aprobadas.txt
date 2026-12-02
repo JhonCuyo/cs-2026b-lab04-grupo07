@@ -1,0 +1,20 @@
+# Biblioteca estándar de Python permitida en módulos de dominio y reportes
+csv
+dataclasses
+datetime
+decimal
+enum
+io
+json
+pathlib
+re
+typing
+uuid
+
+# Paquetes internos del proyecto
+src
+
+# Dependencias de terceros aprobadas del proyecto
+jsonschema
+mcp
+pydantic
