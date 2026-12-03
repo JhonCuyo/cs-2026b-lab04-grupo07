@@ -31,3 +31,4 @@ jobs:
           python calidad/verificar.py src.sancamilo.pedidos.totales tests/test_issue_03_redondeo.py
           python calidad/verificar.py src.sancamilo.pedidos.comisiones tests/test_issue_01_comision.py
           python calidad/verificar.py src.sancamilo.catalogo.productos tests/test_issue_02_agotados.py
+          python calidad/verificar.py src.sancamilo.reportes.exportar_ventas tests/test_hu12_exportar_ventas.py
