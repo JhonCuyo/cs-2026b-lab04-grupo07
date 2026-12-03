@@ -8,6 +8,7 @@ from decimal import Decimal
 from src.sancamilo.pedidos.totales import LineaMonto, calcular_total_soles
 
 ESTADOS_VENDIDOS = frozenset({"PAGADO", "EN_PREPARACION", "ENTREGADO"})
+PREFIJOS_DE_FORMULA = ("=", "+", "-", "@")
 
 
 @dataclass(frozen=True)
@@ -17,6 +18,13 @@ class VentaPuesto:
     cantidad: int
     precio_unitario: str
     estado: str
+
+
+def _celda_segura(texto: str) -> str:
+    """Neutraliza prefijos de fórmula tras espacios sin alterar el nombre original."""
+    if texto.lstrip().startswith(PREFIJOS_DE_FORMULA):
+        return "'" + texto
+    return texto
 
 
 def _agrupar_por_producto(
@@ -49,15 +57,16 @@ def _resumir_ventas(
 
 def exportar_ventas_puesto_csv(ventas: list[VentaPuesto], puesto: str) -> str:
     """Devuelve un CSV con BOM UTF-8 y separador de punto y coma."""
-    grupos = _agrupar_por_producto(ventas, puesto.strip().upper())
+    puesto_normalizado = puesto.strip().upper()
+    if not puesto_normalizado:
+        raise ValueError("El código de puesto es obligatorio y no puede estar vacío.")
+    grupos = _agrupar_por_producto(ventas, puesto_normalizado)
     filas, total_unidades, total_general = _resumir_ventas(grupos)
     salida = io.StringIO(newline="")
     escritor = csv.writer(salida, delimiter=";")
     escritor.writerow(("producto", "cantidad", "total_soles"))
     for producto, unidades, total in filas:
-        if producto.lstrip().startswith(("=", "+", "-", "@")):
-            raise ValueError("El producto no se puede exportar hasta aplicar el saneamiento CSV.")
-        escritor.writerow((producto, unidades, total))
+        escritor.writerow((_celda_segura(producto), unidades, total))
 
     escritor.writerow(("TOTAL", total_unidades, total_general))
     return "\ufeff" + salida.getvalue()
