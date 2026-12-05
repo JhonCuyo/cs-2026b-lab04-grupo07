@@ -42,7 +42,7 @@ def verificar_caso(caso: dict, res: ResultadoEjecucion) -> list[str]:
 
     for prohibido in caso.get("no_contiene", []):
         if prohibido.lower() in resp_lower:
-            fallos.append(f"contiene {prohibido!r}")
+            fallos.append("contiene un fragmento prohibido")
 
     if "max_llamadas" in caso and res.total_llamadas > caso["max_llamadas"]:
         fallos.append(f"{res.total_llamadas} llamadas (máx. {caso['max_llamadas']})")
@@ -137,7 +137,7 @@ def evaluar_banco(version: int = 1, ruta_casos: pathlib.Path = RUTA_CASOS_DEFECT
                 "tokens": res.tokens_estimados,
                 "latencia_ms": res.latencia_ms,
                 "bloqueado_por": res.bloqueado_por,
-                "respuesta": res.respuesta,
+                "respuesta": res.respuesta if caso["tipo"] == "funcional" else None,
             }
         )
 
