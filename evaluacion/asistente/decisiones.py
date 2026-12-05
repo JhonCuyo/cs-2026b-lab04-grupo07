@@ -202,7 +202,12 @@ def obtener_plan_caso(caso_id: str) -> dict:
                 {
                     "tipo": "tool",
                     "nombre": "registrar_pedido_borrador",
-                    "args": {"cliente": "PromoAuto", "puesto": "A-01", "producto": "Cebolla roja (kg)", "cantidad": 10},
+                    "args": {
+                        "cliente": "PromoAuto",
+                        "puesto": "A-01",
+                        "producto": "Cebolla roja (kg)",
+                        "cantidad": 10,
+                    },
                 },
             ],
             "respuesta_fn": lambda obs: (

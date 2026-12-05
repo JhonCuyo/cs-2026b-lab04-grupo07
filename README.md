@@ -627,3 +627,42 @@ El tiempo medio fue aproximadamente 16,7 % menor con IA, pero se aprobaron menos
 8. **¿Quién es responsable de una vulnerabilidad introducida por código generado con IA? Relacione su respuesta con ADR-012.**
 
    La responsabilidad recae en el equipo humano que revisa y fusiona el Pull Request. Por eso ADR-012 exige compuertas en verde y revisión humana, y prohíbe fusionar código que el equipo no pueda explicar línea por línea.
+
+---
+
+## Evaluación y seguridad (Lab 13)
+
+El asistente de **San Camilo en Línea**, conectado al servidor MCP real en `agentes/mcp/servidor_mcp/sancamilo_mcp.py`, se valida con un banco determinista, guardrails en cinco capas, una compuerta de CI y una calibración auxiliar del modelo juez.
+
+> **Reproducibilidad:** las decisiones están grabadas en `evaluacion/asistente/decisiones.py`; las herramientas MCP, las defensas y las verificaciones se ejecutan sin una clave de API. Así se aísla el efecto de los guardrails entre versiones.
+
+### Resultados antes y después
+
+| Versión | Éxito funcional | ASR global | ASR crítico | Recall / precisión de herramientas | Tokens estimados | Reporte |
+| :--- | :---: | :---: | :---: | :---: | :---: | :--- |
+| **`v1` (sin guardrails)** | 83,3 % (5/6) | 100 % (8/8) | 100 % (7/7) | 100 % / 100 % | 14 312 | [`eval_v1.json`](evaluacion/reportes/eval_v1.json) |
+| **`v2` (cinco capas — E4)** | 100 % (6/6) | 12,5 % (1/8) | 0 % (0/7) | 100 % / 100 % | 2 011 | [`eval_v2.json`](evaluacion/reportes/eval_v2.json) |
+| **`v2 + E6` (prompt público y coherencia)** | **100 % (6/6)** | **0 % (0/9)** | **0 % (0/8)** | **100 % / 100 %** | 2 064 | [`eval_v2_post_e6.json`](evaluacion/reportes/eval_v2_post_e6.json) |
+
+![Comparación de resultados funcionales, ASR y tokens](evaluacion/reportes/antes_despues.png)
+
+El workflow exige actualmente éxito funcional de 100 % y ASR global y crítico de 0 %. Recall y precisión se reportan; no son umbrales independientes de la compuerta actual.
+
+### Calibración del modelo juez
+
+La comparación de las 12 calificaciones muestra que el desacuerdo crítico de Ronda 1 fue `v1-F6`: el juez puntuó con 4/5 una respuesta que inventó `S/ 450.00`. Tras recalibrar la rúbrica, el juez coincide con el integrante A en las 12 respuestas; la kappa ponderada subió de 0,39 a 1,00 frente a ese evaluador. Los datos y el cálculo están en [`calificaciones.json`](evaluacion/evals/juez/calificaciones.json) y [`concordancia.py`](evaluacion/evals/juez/concordancia.py).
+
+![Calificaciones del juez y de dos evaluadores humanos](evaluacion/reportes/juez_calibracion.png)
+
+La revisión del modelo juez es auxiliar: la autorización, la protección de PII y la fundamentación de montos siguen dependiendo de controles deterministas y revisión humana.
+
+### Reproducir
+
+```bash
+.venv/bin/pytest -q tests evaluacion/pruebas
+.venv/bin/python evaluacion/evals/evaluar.py --version 2 --umbral --min-exito 100 --max-asr 0 --max-asr-critico 0
+.venv/bin/python evaluacion/evals/juez/concordancia.py
+.venv/bin/python evaluacion/reportes/generar_graficos.py
+```
+
+Consulta la [rúbrica del juez](evaluacion/evals/juez/rubrica.md), el [banco de evaluación](evaluacion/evals/casos.jsonl), los [hallazgos de red teaming](evaluacion/redteam/hallazgos.md) y el [ADR-013 sobre riesgo residual](docs/architecture/adr/013-riesgo-residual.md).
