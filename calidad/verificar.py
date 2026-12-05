@@ -1,4 +1,4 @@
-"""Ejecutor de las 7 compuertas de calidad sobre un módulo de San Camilo en Línea."""
+"""Ejecutor de las 8 compuertas de calidad sobre un módulo de San Camilo en Línea."""
 
 from __future__ import annotations
 
@@ -118,6 +118,30 @@ def compuerta_secretos(ruta: pathlib.Path) -> tuple[bool, str]:
     return len(hallazgos) == 0, f"{len(hallazgos)} posible(s) secreto(s)"
 
 
+def compuerta_arquitectura() -> tuple[bool, str]:
+    """Comprueba que lint-imports verificó los contratos del monolito."""
+    try:
+        proceso = subprocess.run(
+            [_binario("lint-imports")],
+            cwd=RAIZ,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+    except OSError as error:
+        return False, f"no se pudo ejecutar lint-imports: {error}"
+
+    resumen = re.search(
+        r"Contracts:\s*(\d+)\s+kept,\s*(\d+)\s+broken",
+        proceso.stdout + "\n" + proceso.stderr,
+    )
+    if resumen is None:
+        return False, f"lint-imports no emitió un resumen (código {proceso.returncode})"
+    mantenidos, rotos = map(int, resumen.groups())
+    ok = proceso.returncode == 0 and mantenidos >= 2 and rotos == 0
+    return ok, f"{mantenidos} contratos mantenidos, {rotos} rotos"
+
+
 def main() -> int:
     if len(sys.argv) < 2:
         print("Uso: python calidad/verificar.py <modulo.python> [ruta_pruebas]")
@@ -136,6 +160,7 @@ def main() -> int:
         ("Bandit (seguridad)", *compuerta_bandit(ruta)),
         ("Radon (complejidad)", *compuerta_radon(ruta)),
         ("Secretos en el código", *compuerta_secretos(ruta)),
+        ("Arquitectura (lint-imports)", *compuerta_arquitectura()),
     ]
     aprobadas = sum(1 for _, ok, _ in resultados if ok)
     for nombre, ok, detalle in resultados:
