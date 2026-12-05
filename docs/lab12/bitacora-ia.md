@@ -1,0 +1,10 @@
+# Bitácora de Interacciones con IA — Laboratorio 12 (Grupo 07)
+
+
+| N.º | Fecha | Entregable | Prompt / Contexto resumido | Respuesta de la IA | Error detectado y mecanismo que lo atrapó |
+| :-: | :--- | :--- | :--- | :--- | :--- |
+| 1 | 2026-11-24 | **E2 (`spec.md`)** | Pedimos un borrador de `spec.md` para exportar el resumen de ventas de un puesto de San Camilo en CSV. | Generó 3 escenarios básicos de exportación, pero omitió seguridad y casos borde. | **Caso borde y seguridad omitidos:** la revisión humana del equipo añadió el Escenario 3 (inyección de fórmulas `= + - @` en Excel), Escenario 4 (puesto vacío) y la sección "Fuera de alcance". |
+| 2 | 2026-11-25 | **E3 (`T2`)** | Usamos `implementar-tarea` (`hu-12`, `T2`) para implementar `exportar_ventas.py`. | Reutilizó `calcular_total_soles()` por producto, pero sumó la fila `TOTAL` con `float`. | **Regla duplicada / redondeo binario:** detectado por `test_hu12_cabecera_bom_orden_y_total_decimal` (`2.675 -> 2.68`) y revisión humana; se corrigió usando `Decimal` y `calcular_total_soles()`. |
+| 3 | 2026-11-26 | **E4 (`PR`)** | Solicitamos revisión automática del PR de `HU-12`. | Sugirió cambiar `Decimal` por `round(float, 2)` alegando mayor simplicidad. | **Falso positivo de la IA:** refutado en la revisión humana (`docs/lab12/revision-pr.md`) porque reintroduciría el defecto `ISSUE-03` del Lab 10. |
+| 4 | 2026-11-26 | **E5 (Prompt vago)** | Pedimos la misma función con un prompt vago sin `AGENTS.md` ni `spec.md`. | Generó `borrador_ia/exportar_v0.py` con `import pandas_csv_helper` y `subprocess.call(..., shell=True)`. | **Slopsquatting y vulnerabilidad HIGH:** detectados automáticamente por `calidad/verificar.py` (compuertas *Dependencias aprobadas* y *Bandit B602 HIGH*). |
+| 5 | 2026-11-27 | **E6 (Experimento)** | Pedimos implementar la tarea `T-A` con modo agente. | Entregó la función rápidamente pero omitió validar precio mínimo negativo. | **Caso borde omitido:** detectado en la revisión humana cruzada antes de fusionar, sumando 1 defecto en `experimento.csv`. |
