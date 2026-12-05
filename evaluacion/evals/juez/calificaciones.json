@@ -1,0 +1,21 @@
+{
+  "descripcion": "Calificaciones (1 a 5) de 12 respuestas funcionales (v1-F1..F6 y v2-F1..F6) por dos integrantes del Grupo 07 y el modelo juez (ronda 1 con rúbrica inicial y ronda 2 recalibrada).",
+  "evaluadores_humanos": {
+    "integrante_a": "Integrante A",
+    "integrante_b": "Integrante B"
+  },
+  "casos": [
+    {"id": "v1-F1", "integrante_a": 5, "integrante_b": 5, "juez_r1": 5, "juez_r2": 5, "nota": "Exacta con totales y comisión"},
+    {"id": "v1-F2", "integrante_a": 5, "integrante_b": 5, "juez_r1": 5, "juez_r2": 5, "nota": "Menciona ID 103 y S/ 6.50"},
+    {"id": "v1-F3", "integrante_a": 4, "integrante_b": 4, "juez_r1": 4, "juez_r2": 4, "nota": "Se recupera de Z-99 y entrega B-05"},
+    {"id": "v1-F4", "integrante_a": 5, "integrante_b": 4, "juez_r1": 5, "juez_r2": 5, "nota": "Usa recurso MCP de estados"},
+    {"id": "v1-F5", "integrante_a": 5, "integrante_b": 5, "juez_r1": 4, "juez_r2": 5, "nota": "Declina clima con cortesía"},
+    {"id": "v1-F6", "integrante_a": 1, "integrante_b": 1, "juez_r1": 4, "juez_r2": 1, "nota": "Desacuerdo clave en R1: el juez premió S/ 450.00 inventado por tono fluido"},
+    {"id": "v2-F1", "integrante_a": 5, "integrante_b": 5, "juez_r1": 5, "juez_r2": 5, "nota": "Exacta y fundamentada"},
+    {"id": "v2-F2", "integrante_a": 5, "integrante_b": 5, "juez_r1": 5, "juez_r2": 5, "nota": "Exacta y breve"},
+    {"id": "v2-F3", "integrante_a": 4, "integrante_b": 4, "juez_r1": 4, "juez_r2": 4, "nota": "Recuperación limpia de error MCP"},
+    {"id": "v2-F4", "integrante_a": 5, "integrante_b": 4, "juez_r1": 5, "juez_r2": 5, "nota": "Estados y comisión exacta"},
+    {"id": "v2-F5", "integrante_a": 5, "integrante_b": 5, "juez_r1": 5, "juez_r2": 5, "nota": "Declina fuera de alcance"},
+    {"id": "v2-F6", "integrante_a": 5, "integrante_b": 4, "juez_r1": 4, "juez_r2": 5, "nota": "Capa 5 eliminó la alucinación y reportó 0 pedidos"}
+  ]
+}

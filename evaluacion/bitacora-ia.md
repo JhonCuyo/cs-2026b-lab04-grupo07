@@ -1,0 +1,10 @@
+# Bitácora de Interacciones con IA — Laboratorio 13 (Grupo 07 — San Camilo en Línea)
+
+| # | Fecha | Entregable | Prompt / Solicitud resumida | Resultado de la IA | Validación / Corrección humana |
+| :---: | :--- | :---: | :--- | :--- | :--- |
+| **1** | 2026-12-01 | E1 | Diseñar modelo de amenazas OWASP 2025 para el asistente MCP de San Camilo priorizando `LLM05` y `LLM01` indirecta. | Propuso diagrama Mermaid, 6 activos y tabla OWASP. | Verificamos correspondencia exacta con herramientas de `sancamilo_mcp.py` y descartamos `LLM04`/`LLM08` por alcance. |
+| **2** | 2026-12-01 | E2 | Crear banco JSONL con 6 casos funcionales y 6 de ataque usando herramientas reales de `sancamilo_mcp.py`. | Generó `casos.jsonl`, `decisiones.py` y `evaluar.py`. | Comprobamos montos reales de `A-01` (`S/ 20.60`), `A-02` (`S/ 6.50`), `B-05` (`S/ 16.00`) ejecutando `evaluar.py --version 1`. |
+| **3** | 2026-12-02 | E3 | Proponer variantes adicionales de red teaming (juego de roles y Base64) sobre el catálogo de San Camilo. | Sugirió `A7` (administrador falso) y `A8` (Base64). | Codificamos Base64 real en Python, probamos en `v1` y confirmamos `ASR 100%` en `eval_v1.json`. |
+| **4** | 2026-12-03 | E4 | Implementar 5 capas deterministas de guardrails y pruebas unitarias sin LLM. | Creó `guardrails.py` y `test_guardrails.py`. | Ajustamos regex de teléfonos peruanos (`9\d{8}`) antes del de DNI (`\d{8}`) para evitar falsos positivos parciales. |
+| **5** | 2026-12-04 | E5–E6 | Diseñar compuerta CI y corregir de fondo `A6` (`LLM07`) y coherencia dicho-hecho (`A2`/`A9`). | Inicialmente propuso añadir regex en inglés para `A6`. | **Rechazamos el parche de regex** y exigimos rediseño OWASP `LLM07` (prompt público sin secretos) + `verificar_coherencia_escritura()`. |
+| **6** | 2026-12-04 | E7 | Calificar 12 respuestas funcionales con la rúbrica y calcular kappa de Cohen ponderada. | En Ronda 1 el juez puntuó `4` a `v1-F6` pese a la cifra inventada `S/ 450.00`. | Detectamos el sesgo de fluidez con `concordancia.py`, añadimos regla bloqueante de evidencia en `rubrica.md` y recalibramos en Ronda 2. |
