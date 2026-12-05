@@ -1,0 +1,7 @@
+integrante,tarea,modo,minutos,iteraciones_ia,compuertas_primer_intento,defectos_en_revision,comprende_todo
+Jhon Cuyo,T-A,con_ia,14,3,6/8,1,si
+Jhon Cuyo,T-B,sin_ia,18,0,8/8,0,si
+Wilber Guerra,T-A,sin_ia,17,0,7/8,0,si
+Wilber Guerra,T-B,con_ia,15,2,7/8,1,si
+Diego Santacruz,T-A,con_ia,16,3,6/8,2,si
+Diego Santacruz,T-B,sin_ia,19,0,8/8,0,si
