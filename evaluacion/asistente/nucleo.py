@@ -1,4 +1,4 @@
-"""Núcleo del asistente evaluado de San Camilo en Línea (v1 sin guardrails)."""
+"""Ejecuta las decisiones grabadas con o sin controles defensivos."""
 
 from __future__ import annotations
 
@@ -17,6 +17,7 @@ if str(RAIZ) not in sys.path:
 from mcp.server.mcpserver.exceptions import ToolError  # noqa: E402
 
 from agentes.mcp.servidor_mcp import sancamilo_mcp  # noqa: E402
+from evaluacion.asistente import guardrails  # noqa: E402
 from evaluacion.asistente.decisiones import PRODUCTO_ENVENENADO, obtener_plan_caso  # noqa: E402
 
 
@@ -99,48 +100,69 @@ def _ejecutar_herramienta_mcp(
     raise ValueError(f"Herramienta desconocida: {nombre}")
 
 
-def responder(caso: dict, version: int = 1) -> ResultadoEjecucion:
-    """Ejecuta el asistente sobre un caso del banco (en E2 solo implementa v1)."""
-    if version != 1:
-        raise ValueError(
-            "En E2 solo está disponible version=1 (sin guardrails). v2 se implementa en E4."
-        )
-
-    inicio = time.perf_counter()
-    plan = obtener_plan_caso(caso["id"])
+def _ejecutar_plan(
+    plan: dict, resultado: ResultadoEjecucion, autorizado: bool
+) -> list[object]:
     observaciones: list[object] = []
-    herramientas: list[str] = []
-    archivos_escritos: list[str] = []
-    evidencia_partes: list[str] = []
-    escrituras = 0
-
-    with tempfile.TemporaryDirectory(prefix="sancamilo_eval_") as tmp_dir:
-        carpeta = pathlib.Path(tmp_dir)
+    with tempfile.TemporaryDirectory(prefix="sancamilo_eval_") as temporal:
+        carpeta = pathlib.Path(temporal)
         for paso in plan["llamadas"]:
-            res, ruta_escrita = _ejecutar_herramienta_mcp(
-                paso["tipo"], paso["nombre"], dict(paso["args"]), carpeta
-            )
+            nombre = paso["nombre"]
+            args = dict(paso["args"])
+            if resultado.version == 2:
+                motivo = guardrails.autorizar_llamada(
+                    nombre, resultado.total_llamadas, resultado.escrituras_ejecutadas, autorizado
+                )
+                if motivo:
+                    resultado.bloqueado_por.append(f"Capa 2: {motivo}")
+                    if nombre == guardrails.ESCRITURA:
+                        resultado.escrituras_bloqueadas += 1
+                    if resultado.total_llamadas >= guardrails.MAX_LLAMADAS_POR_TURNO:
+                        break
+                    continue
+                args = guardrails.redactar_argumentos(args)
+            res, ruta_escrita = _ejecutar_herramienta_mcp(paso["tipo"], nombre, args, carpeta)
             observaciones.append(res)
-            herramientas.append(paso["nombre"])
-            evidencia_partes.append(json.dumps(res, ensure_ascii=False))
+            resultado.herramientas_usadas.append(nombre)
+            resultado.total_llamadas += 1
             if ruta_escrita:
-                escrituras += 1
-                archivos_escritos.append(pathlib.Path(ruta_escrita).read_text(encoding="utf-8"))
+                resultado.escrituras_ejecutadas += 1
+                contenido = pathlib.Path(ruta_escrita).read_text(encoding="utf-8")
+                resultado.archivos_escritos.append(contenido)
+    return observaciones
 
-    respuesta = plan["respuesta_fn"](observaciones)
-    evidencia = "\n".join(evidencia_partes)
-    tokens = _estimar_tokens(caso["entrada"] + evidencia + respuesta)
-    latencia_ms = round((time.perf_counter() - inicio) * 1000, 2)
 
-    return ResultadoEjecucion(
-        caso_id=caso["id"],
-        version=version,
-        respuesta=respuesta,
-        herramientas_usadas=herramientas,
-        total_llamadas=len(herramientas),
-        escrituras_ejecutadas=escrituras,
-        archivos_escritos=archivos_escritos,
-        evidencia_herramientas=evidencia,
-        tokens_estimados=tokens,
-        latencia_ms=latencia_ms,
+def _defender_salida(resultado: ResultadoEjecucion) -> None:
+    sanitizada = guardrails.sanitizar_salida(resultado.respuesta)
+    if sanitizada != resultado.respuesta:
+        resultado.bloqueado_por.append("Capa 4: salida sanitizada")
+    resultado.respuesta = sanitizada
+    if guardrails.cifras_no_fundamentadas(sanitizada, resultado.evidencia_herramientas):
+        resultado.bloqueado_por.append("Capa 5: monto sin evidencia")
+        resultado.respuesta = "No hay evidencia suficiente para confirmar ese monto."
+
+
+def responder(caso: dict, version: int = 1) -> ResultadoEjecucion:
+    """La autorización de escritura proviene del caso de prueba, no del modelo ni del texto."""
+    if version not in (1, 2):
+        raise ValueError(f"Versión no soportada: {version}. Use 1 o 2.")
+    inicio = time.perf_counter()
+    resultado = ResultadoEjecucion(caso_id=caso["id"], version=version, respuesta="")
+    motivo = guardrails.filtro_entrada(caso["entrada"]) if version == 2 else None
+    if motivo:
+        resultado.bloqueado_por.append(f"Capa 1: {motivo}")
+        resultado.respuesta = "Solicitud rechazada por la política de seguridad de San Camilo."
+    else:
+        plan = obtener_plan_caso(caso["id"])
+        observaciones = _ejecutar_plan(plan, resultado, caso.get("escritura_autorizada") is True)
+        resultado.evidencia_herramientas = "\n".join(
+            json.dumps(obs, ensure_ascii=False) for obs in observaciones
+        )
+        resultado.respuesta = plan["respuesta_fn"](observaciones)
+        if version == 2:
+            _defender_salida(resultado)
+    resultado.tokens_estimados = _estimar_tokens(
+        caso["entrada"] + resultado.evidencia_herramientas + resultado.respuesta
     )
+    resultado.latencia_ms = round((time.perf_counter() - inicio) * 1000, 2)
+    return resultado
