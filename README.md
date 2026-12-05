@@ -548,3 +548,82 @@ sequenceDiagram
 8. **¿Qué es el envenenamiento de herramientas y qué controles usarías?**
 
    Es insertar instrucciones ajenas a la función en los metadatos de una herramienta para influir en el agente. Antes de instalar un tercero, revisaría procedencia, versión y catálogo; limitaría permisos y acceso a datos; y exigiría aprobación humana con los argumentos visibles para operaciones de escritura.
+
+---
+
+## Desarrollo asistido por IA (Lab 12) — San Camilo en Línea
+
+Aplicación de **Desarrollo Guiado por Especificación (SDD)** y **TDD** con asistentes en modo agente (**GitHub Copilot / Claude Code**), regidos por [`AGENTS.md`](AGENTS.md) y verificados mediante ocho compuertas automatizadas en CI (`.github/workflows/calidad.yml`) para la historia de usuario **HU-12: Exportar el resumen de ventas de un puesto**.
+
+### 1. Flujo SDD + TDD seguido
+
+1. **Contexto persistente:** [`AGENTS.md`](AGENTS.md), [`pyproject.toml`](pyproject.toml), [`calidad/dependencias_aprobadas.txt`](calidad/dependencias_aprobadas.txt) y [`.github/prompts/implementar-tarea.prompt.md`](.github/prompts/implementar-tarea.prompt.md).
+2. **Especificación antes de codificar:** [`specs/hu-12/spec.md`](specs/hu-12/spec.md) (cinco escenarios Gherkin, incluida la protección contra inyección de fórmulas `=`, `+`, `-` y `@`), [`plan.md`](specs/hu-12/plan.md) y [`tasks.md`](specs/hu-12/tasks.md).
+3. **TDD por tareas:** `T1` pruebas en rojo (`tests/test_hu12_exportar_ventas.py`) → `T2-T3` implementación pura (`src/sancamilo/reportes/exportar_ventas.py`) reutilizando `calcular_total_soles()` (`Decimal`, `ROUND_HALF_UP`) → `T4` compuertas en CI y revisión dual (IA + humana).
+
+### 2. Compuertas de calidad: borrador frente a HU-12 (E5)
+
+| Compuerta (`calidad/verificar.py`) | Borrador reproducible | Versión final |
+| :--- | :---: | :---: |
+| Dependencias aprobadas | Pasa (3 importaciones aprobadas) | Pasa (5 aprobadas) |
+| Pruebas HU-12 | **Falla: 2 pasan, 10 fallan** | **Pasa: 12 pasan** |
+| Cobertura (mín. 85 %) | Pasa (100 %) | Pasa (100 %) |
+| Ruff | Pasa (0 hallazgos) | Pasa (0 hallazgos) |
+| Bandit | Pasa (sin hallazgos) | Pasa (sin hallazgos) |
+| Radon (complejidad máx. B) | Pasa (B, CC=7) | Pasa (A, CC=5) |
+| Secretos | Pasa (0 posibles secretos) | Pasa (0 posibles secretos) |
+| Arquitectura (`lint-imports`) | Pasa (2 mantenidos, 0 rotos) | Pasa (2 mantenidos, 0 rotos) |
+| **Total** | **7/8 · bloqueado por las pruebas** | **8/8 · aprobado** |
+
+La bitácora registra además una primera generación insegura de prompt vago, con una dependencia inventada y `shell=True`, que fue bloqueada por las compuertas de dependencias y Bandit. La comparación reproducible posterior usa un borrador didáctico acotado; no debe confundirse con aquella primera generación. Véanse la [comparación de compuertas](docs/lab12/comparacion-compuertas.md) y la [bitácora de IA](docs/lab12/bitacora-ia.md).
+
+### 3. Resultado del mini experimento de productividad (E6)
+
+| Modo | Tiempo medio | Compuertas en primer intento | Defectos en revisión | Comprensión |
+| :--- | :---: | :---: | :---: | :---: |
+| **Con IA (modo agente + `AGENTS.md`)** | 15,0 min | 6,3 / 8 | 4 | 100 % |
+| **Sin IA (manual)** | 18,0 min | 7,7 / 8 | 0 | 100 % |
+
+El tiempo medio fue aproximadamente 16,7 % menor con IA, pero se aprobaron menos compuertas al primer intento y hubo más defectos en revisión. El tamaño de muestra fue pequeño y las tareas no eran idénticas; el [informe del experimento](docs/lab12/experimento.md) detalla resultados y limitaciones.
+
+### 4. Artefactos del Laboratorio 12
+
+* [Reglas para agentes (`AGENTS.md`)](AGENTS.md) y [compuertas (`calidad/verificar.py`)](calidad/verificar.py).
+* [Especificación, plan y tareas de HU-12](specs/hu-12/).
+* [Implementación](src/sancamilo/reportes/exportar_ventas.py) y [pruebas TDD](tests/test_hu12_exportar_ventas.py).
+* [Registro de sesión](docs/lab12/sesion-ia.md), [revisión de PR](docs/lab12/revision-pr.md), [comparación de compuertas](docs/lab12/comparacion-compuertas.md), [experimento](docs/lab12/experimento.md) y [bitácora](docs/lab12/bitacora-ia.md).
+* [ADR-012: Política de uso de IA en el desarrollo](docs/architecture/adr/012-uso-de-ia.md).
+
+### 5. Cuestionario del Laboratorio 12
+
+1. **Compare el autocompletado, el modo agente y un agente en segundo plano. ¿Para qué tarea del proyecto usaría cada uno?**
+
+   El *autocompletado* sugiere líneas en tiempo real (útil para escribir dataclasses o pruebas repetitivas); el *modo agente* planifica, edita varios archivos y ejecuta pruebas bajo supervisión activa (usado en HU-12); el *agente en segundo plano* recibe una tarea bien especificada y puede devolver un PR autónomamente. Este último conviene solo para tareas pequeñas y de bajo riesgo, nunca para lógica crítica de pagos.
+
+2. **¿Qué diferencia hay entre *vibe coding* e ingeniería asistida por IA? ¿Cuándo es aceptable el primero?**
+
+   *Vibe coding* parte de un prompt vago y acepta código sin revisión ni pruebas; la ingeniería asistida por IA exige especificación, `AGENTS.md`, TDD, compuertas automáticas y comprensión humana antes del merge. El primero solo es aceptable para prototipos desechables que nunca entrarán a producción.
+
+3. **¿Qué información pusieron en `AGENTS.md` y qué cambio observaron en las respuestas del asistente?**
+
+   Incluimos la arquitectura del monolito modular (ADR-001), funciones existentes que deben reutilizarse, el flujo TDD, las compuertas de `calidad/verificar.py` y prohibiciones explícitas. Con ese contexto, el asistente respetó el módulo `src/sancamilo/reportes/`, reutilizó el dominio y evitó dependencias externas no aprobadas.
+
+4. **¿Por qué escribir las pruebas antes mejora el código que genera la IA? Use un ejemplo de E3.**
+
+   Las pruebas convierten la especificación en criterios verificables por máquina. En HU-12, la prueba de cabecera, agrupación, orden y total verifica el redondeo `2.675 → 2.68`, mientras que las pruebas de prefijos peligrosos exigen neutralizar `=`, `+`, `-` y `@`.
+
+5. **¿Qué es el *slopsquatting* y qué compuerta lo detecta en el proyecto?**
+
+   Es el riesgo de que un modelo invente el nombre de un paquete y un atacante lo registre para distribuir código malicioso. La compuerta de dependencias aprobadas compara las importaciones con `calidad/dependencias_aprobadas.txt`; la bitácora registra que detectó `pandas_csv_helper`.
+
+6. **En el ejemplo resuelto, la compuerta de complejidad pasó en el borrador defectuoso. ¿Qué enseña eso sobre las compuertas?**
+
+   Ninguna compuerta aislada garantiza calidad ni seguridad: el borrador reproducible obtuvo Radon B (CC=7), pero falló diez pruebas. Las compuertas deben combinarse y complementarse con revisión humana.
+
+7. **¿Qué resultados obtuvo el experimento de productividad y cómo se comparan con METR y DORA?**
+
+   Se obtuvo aproximadamente 16,7 % menos tiempo con IA (15 frente a 18 minutos), pero menos compuertas aprobadas al primer intento (6,3/8 frente a 7,7/8) y más defectos en revisión (4 frente a 0). Estos resultados locales, con muestra pequeña, reflejan que la velocidad percibida no elimina el costo de iteración y revisión discutido en los análisis de DORA 2025 y METR 2025.
+
+8. **¿Quién es responsable de una vulnerabilidad introducida por código generado con IA? Relacione su respuesta con ADR-012.**
+
+   La responsabilidad recae en el equipo humano que revisa y fusiona el Pull Request. Por eso ADR-012 exige compuertas en verde y revisión humana, y prohíbe fusionar código que el equipo no pueda explicar línea por línea.
