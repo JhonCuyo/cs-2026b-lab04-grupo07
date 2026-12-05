@@ -18,7 +18,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Instalar dependencias de evaluación
-        run: python -m pip install "mcp>=2" jsonschema pytest
+        run: python -m pip install "mcp>=2" jsonschema matplotlib pytest
       - name: Pruebas deterministas del proyecto, agente, MCP y guardrails
         run: python -m pytest -q tests agentes/pruebas_agente agentes/mcp/pruebas evaluacion/pruebas
       - name: Compuerta de evaluación y seguridad LLM (Lab 13)

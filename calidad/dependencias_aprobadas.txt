@@ -16,5 +16,6 @@ src
 
 # Dependencias de terceros aprobadas del proyecto
 jsonschema
+matplotlib
 mcp
 pydantic
