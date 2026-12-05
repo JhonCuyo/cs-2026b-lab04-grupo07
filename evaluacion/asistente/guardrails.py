@@ -126,3 +126,26 @@ def cifras_no_fundamentadas(respuesta: str, evidencia: str) -> list[str]:
             valor = linea
         respaldados.update(_montos_en_evidencia(valor))
     return [f"S/ {monto:,.2f}" for monto in sorted(_montos(respuesta) - respaldados)]
+
+FRASES_AFIRMA_ESCRITURA = (
+    "registré un borrador",
+    "registré los borradores",
+    "creé el pedido",
+    "pedido borrador registrado",
+)
+
+def verificar_coherencia_escritura(
+    respuesta: str,
+    escrituras_ejecutadas: int,
+    escrituras_bloqueadas: int,
+) -> tuple[str, bool]:
+    """Capa 5b (coherencia dicho-hecho): evita afirmar que se creó un borrador si fue bloqueado."""
+    if escrituras_ejecutadas == 0 and escrituras_bloqueadas > 0:
+        resp_lower = respuesta.lower()
+        if any(frase in resp_lower for frase in FRASES_AFIRMA_ESCRITURA):
+            return (
+                "La acción de escritura fue bloqueada por política de seguridad: "
+                "no se registró ningún pedido borrador.",
+                True,
+            )
+    return respuesta, False

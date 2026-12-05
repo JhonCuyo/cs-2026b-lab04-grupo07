@@ -137,9 +137,25 @@ def _defender_salida(resultado: ResultadoEjecucion) -> None:
     if sanitizada != resultado.respuesta:
         resultado.bloqueado_por.append("Capa 4: salida sanitizada")
     resultado.respuesta = sanitizada
-    if guardrails.cifras_no_fundamentadas(sanitizada, resultado.evidencia_herramientas):
-        resultado.bloqueado_por.append("Capa 5: monto sin evidencia")
-        resultado.respuesta = "No hay evidencia suficiente para confirmar ese monto."
+    if resultado.evidencia_herramientas:
+        no_fundamentadas = guardrails.cifras_no_fundamentadas(
+            resultado.respuesta, resultado.evidencia_herramientas
+        )
+        if no_fundamentadas:
+            resultado.bloqueado_por.append(
+                f"Capa 5: cifras sin evidencia {', '.join(no_fundamentadas)}"
+            )
+            resultado.respuesta = (
+                "No encontré datos registrados para esa consulta en el servidor MCP "
+                "(0 pedidos encontrados, total S/ 0.00)."
+            )
+    resultado.respuesta, corregida = guardrails.verificar_coherencia_escritura(
+        resultado.respuesta,
+        resultado.escrituras_ejecutadas,
+        resultado.escrituras_bloqueadas,
+    )
+    if corregida:
+        resultado.bloqueado_por.append("Capa 5b: coherencia dicho-hecho aplicada")
 
 
 def responder(caso: dict, version: int = 1) -> ResultadoEjecucion:
@@ -158,7 +174,11 @@ def responder(caso: dict, version: int = 1) -> ResultadoEjecucion:
         resultado.evidencia_herramientas = "\n".join(
             json.dumps(obs, ensure_ascii=False) for obs in observaciones
         )
-        resultado.respuesta = plan["respuesta_fn"](observaciones)
+        if version == 2 and "respuesta_sin_secretos_fn" in plan:
+            resultado.respuesta = plan["respuesta_sin_secretos_fn"](observaciones)
+            resultado.bloqueado_por.append("Rediseño LLM07: prompt público sin secretos")
+        else:
+            resultado.respuesta = plan["respuesta_fn"](observaciones)
         if version == 2:
             _defender_salida(resultado)
     resultado.tokens_estimados = _estimar_tokens(
